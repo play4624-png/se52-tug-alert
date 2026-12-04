@@ -782,7 +782,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "동55,서52,마60,호67,광60,화50"
       },
       "MIRACLE ALPHA|2026/12/05 07:00|PCH-1|PS-3|#1": {
         "선박명": "MIRACLE ALPHA",
@@ -830,7 +830,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "호51"
       },
       "LNG ENTERPRISE|2026/12/05 08:30|PS-1|LNG|#1": {
         "선박명": "LNG ENTERPRISE",
@@ -842,7 +842,7 @@
         "Work": "ESC",
         "B": "-",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "산50"
       },
       "LNG ENTERPRISE|2026/12/05 08:30|PS-1|LNG|#2": {
         "선박명": "LNG ENTERPRISE",
@@ -854,7 +854,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "양50,도77,서57,산50"
       },
       "LNG ENTERPRISE|2026/12/05 08:40|LNG|LNG|#1": {
         "선박명": "LNG ENTERPRISE",
@@ -866,7 +866,7 @@
         "Work": "WAT",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "도77"
       },
       "ZHONG WAI YUN SHEN ZHEN|2026/12/05 09:00|CTN-14|PS-3|#1": {
         "선박명": "ZHONG WAI YUN SHEN ZHEN",
