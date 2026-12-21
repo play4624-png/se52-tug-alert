@@ -1,4 +1,3 @@
-
 name: SE52 Tug Monitor
 
 on:
@@ -19,8 +18,10 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Checkout repository
+      - name: Checkout latest main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -34,9 +35,11 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TZ: Asia/Seoul
         run: python monitor.py
 
       - name: Save monitoring state
+        if: always()
         run: |
           if [ -f state.json ]; then
             git config user.name "github-actions[bot]"
@@ -44,6 +47,6 @@ jobs:
             git add state.json
             if ! git diff --cached --quiet; then
               git commit -m "Update SE52 monitoring state"
-              git push
+              git push origin HEAD:main
             fi
           fi
