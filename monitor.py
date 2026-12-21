@@ -1,7 +1,7 @@
-
 import json
 import os
 import re
+import hashlib
 from html import escape
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
@@ -11,14 +11,12 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
-
 URL = 'http://ystug.co.kr/sub07/sub03_01.php'
 STATE = Path('state.json')
 KST = ZoneInfo('Asia/Seoul')
 TUG_NAME = '서52'
-
-# 일반 키보드 사용 (인라인 버튼 사용 안 함)
 INLINE_MODE = False
+DEDUP_SECONDS = 1800
 
 FIELDS = [
     '선박명', '총톤수', '흘수', '요청일시',
@@ -203,8 +201,12 @@ def eligible(row, now):
     )
 
 
+def norm(value):
+    return ' '.join(str(value or '').upper().split())
+
+
 def ship(row):
-    return ' '.join(row['선박명'].upper().split())
+    return norm(row['선박명'])
 
 
 def match_rows(old_rows, new_rows):
@@ -212,32 +214,104 @@ def match_rows(old_rows, new_rows):
     new_remaining = dict(new_rows)
     pairs = []
 
-    def identity(row):
-        return tuple(
-            row.get(k, '')
-            for k in (
-                '선박명', '요청일시', '시작점', '종료점'
+    def pair_by(signature, identical=False, compatible=None):
+        a = defaultdict(list)
+        b = defaultdict(list)
+
+        for k, row in old_remaining.items():
+            a[signature(row)].append(k)
+
+        for k, row in new_remaining.items():
+            b[signature(row)].append(k)
+
+        for key in sorted(a.keys() & b.keys()):
+            oks = a[key]
+            nks = b[key]
+
+            if identical:
+                selected = zip(oks, nks)
+
+            elif len(oks) == len(nks) == 1:
+                if compatible and not compatible(
+                    old_remaining[oks[0]],
+                    new_remaining[nks[0]]
+                ):
+                    continue
+
+                selected = zip(oks, nks)
+
+            else:
+                continue
+
+            for ok, nk in selected:
+                pairs.append((
+                    old_remaining.pop(ok),
+                    new_remaining.pop(nk)
+                ))
+
+    def opposite(a, b):
+        return {
+            norm(a.get('Work')),
+            norm(b.get('Work'))
+        } == {'BE', 'DE'}
+
+    # 모든 내용이 동일한 작업
+    pair_by(
+        lambda r: tuple(r.get(k, '') for k in FIELDS),
+        identical=True
+    )
+
+    # 선박명, 요청일시, 작업구간이 동일한 작업
+    pair_by(
+        lambda r: (
+            ship(r),
+            r['요청일시'],
+            norm(r['시작점']),
+            norm(r['종료점'])
+        )
+    )
+
+    # 날짜 또는 시간이 변경된 동일 작업
+    pair_by(
+        lambda r: (
+            ship(r),
+            norm(r['시작점']),
+            norm(r['종료점']),
+            norm(r['Work'])
+        )
+    )
+
+    # 같은 구간의 작업 변경
+    pair_by(
+        lambda r: (
+            ship(r),
+            norm(r['시작점']),
+            norm(r['종료점'])
+        ),
+        compatible=lambda a, b: not opposite(a, b)
+    )
+
+    # 작업구간 일부 변경
+    pair_by(
+        lambda r: (
+            ship(r),
+            norm(r['Work'])
+        ),
+        compatible=lambda a, b: (
+            bool(norm(a.get('Work')))
+            and (
+                a['요청일시'] == b['요청일시']
+                or (
+                    bool(norm(a['시작점']))
+                    and norm(a['시작점']) == norm(b['시작점'])
+                )
+                or (
+                    bool(norm(a['종료점']))
+                    and norm(a['종료점']) == norm(b['종료점'])
+                )
             )
         )
-
-    old_groups = defaultdict(list)
-    new_groups = defaultdict(list)
-
-    for k, row in old_remaining.items():
-        old_groups[identity(row)].append(k)
-
-    for k, row in new_remaining.items():
-        new_groups[identity(row)].append(k)
-
-    for ident in old_groups.keys() & new_groups.keys():
-        oks = old_groups[ident]
-        nks = new_groups[ident]
-
-        if len(oks) == len(nks) == 1:
-            pairs.append((
-                old_remaining.pop(oks[0]),
-                new_remaining.pop(nks[0])
-            ))
+    )
 
     old_names = defaultdict(list)
     new_names = defaultdict(list)
@@ -248,33 +322,19 @@ def match_rows(old_rows, new_rows):
     for k, row in new_remaining.items():
         new_names[ship(row)].append(k)
 
-    for name in old_names.keys() | new_names.keys():
+    for name in sorted(old_names.keys() | new_names.keys()):
         oks = old_names.get(name, [])
         nks = new_names.get(name, [])
 
-        if len(oks) == len(nks) == 1:
-            pairs.append((
-                old_remaining.pop(oks[0]),
-                new_remaining.pop(nks[0])
-            ))
-
-        elif not oks:
-            pairs.extend(
-                (None, new_remaining.pop(k))
-                for k in nks
-            )
-
-        elif not nks:
-            pairs.extend(
-                (old_remaining.pop(k), None)
-                for k in oks
-            )
-
-        else:
+        if oks and nks and (len(oks) > 1 or len(nks) > 1):
             print(
                 f'주의: {name} 동일 선박 복수 작업 '
                 '매칭 불명확. 알림 보류'
             )
+            continue
+
+        pairs.extend((old_remaining[k], None) for k in oks)
+        pairs.extend((None, new_remaining[k]) for k in nks)
 
     return pairs
 
@@ -289,18 +349,88 @@ def tug_changes(old, new):
     if not before:
         return None
 
-    before_text = (
-        ', '.join(before) if before else '미배정'
+    before_text = ', '.join(before) if before else '미배정'
+    after_text = ', '.join(after) if after else '미배정'
+
+    return f'🔄 예선 변경: {before_text} → {after_text}'
+
+
+def event_key(kind, old, new):
+    def signature(row):
+        if row is None:
+            return None
+
+        return (
+            [ship(row)]
+            + [norm(row.get(k)) for k in CHANGE_FIELDS]
+            + [sorted(tug_names(row))]
+        )
+
+    raw = json.dumps(
+        [kind, signature(old), signature(new)],
+        ensure_ascii=False,
+        separators=(',', ':')
     )
 
-    after_text = (
-        ', '.join(after) if after else '미배정'
-    )
+    return hashlib.sha256(raw.encode('utf-8')).hexdigest()
 
-    return (
-        f'🔄 예선 변경: '
-        f'{before_text} → {after_text}'
-    )
+
+def events(previous_by_day, current_by_day, now):
+    known = previous_by_day.keys() & current_by_day.keys()
+
+    if not known:
+        return []
+
+    old_flat = {
+        f'{day}|{k}': row
+        for day in known
+        for k, row in previous_by_day[day].items()
+    }
+
+    new_flat = {
+        f'{day}|{k}': row
+        for day, rows in current_by_day.items()
+        for k, row in rows.items()
+    }
+
+    result = []
+
+    for old, new in match_rows(old_flat, new_flat):
+
+        # 신규 날짜 최초 조회는 기준 데이터로 저장
+        if old is None and new is not None:
+            req = request_time(new)
+
+            if not req or req.strftime('%Y%m%d') not in known:
+                continue
+
+        was = assigned(old)
+        is_now = assigned(new)
+        kind = None
+
+        if not was and is_now:
+            kind = '신규배정'
+
+        elif was and new is None:
+            kind = '작업취소'
+
+        elif was and not is_now:
+            kind = '배정취소'
+
+        elif was and is_now:
+            if old['요청일시'] != new['요청일시']:
+                kind = '시간변경'
+
+            elif (
+                any(old.get(k) != new.get(k) for k in CHANGE_FIELDS)
+                or tug_changes(old, new)
+            ):
+                kind = '작업변경'
+
+        if kind and eligible(new or old, now):
+            result.append((kind, old, new))
+
+    return result
 
 
 def work_html(value):
@@ -366,9 +496,7 @@ def telegram_api(token, method, data):
 
     if not response.ok:
         try:
-            detail = response.json().get(
-                'description', ''
-            )
+            detail = response.json().get('description', '')
         except ValueError:
             detail = ''
 
@@ -411,6 +539,7 @@ def telegram_send(
 def send(token, chat_id, kind, row, old=None, new=None):
     icon = {
         '신규배정': '🟢',
+        '시간변경': '🔵',
         '작업변경': '🔵',
         '배정취소': '🟠',
         '작업취소': '🔴'
@@ -435,13 +564,8 @@ def send(token, chat_id, kind, row, old=None, new=None):
                     else f'✏️ {field} 변경'
                 )
 
-                before = escape(
-                    old.get(field) or '-'
-                )
-
-                after = escape(
-                    new.get(field) or '-'
-                )
+                before = escape(old.get(field) or '-')
+                after = escape(new.get(field) or '-')
 
                 lines.append(
                     f'<b>{escape(label)}:</b> '
@@ -582,7 +706,6 @@ def command_reply(mode, current_by_day, now):
 
         if len(buf) + len(entry) > 3500:
             messages.append(buf)
-
             buf = (
                 f'🚢 {TUG_NAME} {title} (계속)\n'
                 f'{entry.lstrip()}'
@@ -644,6 +767,7 @@ def process_commands(
                 print(
                     f'등록되지 않은 명령어: {command}'
                 )
+
             new_offset = update_id + 1
             continue
 
@@ -691,18 +815,22 @@ def process_commands(
 
 
 def save_state(
-    days, offset, keyboard_ready=False
+    days, offset, keyboard_ready=False,
+    recent_alerts=None
 ):
     payload = {
         'monitored_tug': TUG_NAME,
         'days': days,
-        'keyboard_ready': keyboard_ready
+        'keyboard_ready': keyboard_ready,
+        'recent_alerts': recent_alerts or {}
     }
 
     if offset is not None:
         payload['telegram_offset'] = offset
 
-    STATE.write_text(
+    temp = STATE.with_suffix('.json.tmp')
+
+    temp.write_text(
         json.dumps(
             payload,
             ensure_ascii=False,
@@ -711,15 +839,15 @@ def save_state(
         encoding='utf-8'
     )
 
+    temp.replace(STATE)
+
 
 def main():
     now = datetime.now(KST)
 
     days = [
         now.strftime('%Y%m%d'),
-        (
-            now + timedelta(days=1)
-        ).strftime('%Y%m%d')
+        (now + timedelta(days=1)).strftime('%Y%m%d')
     ]
 
     token = os.getenv('TELEGRAM_BOT_TOKEN')
@@ -737,88 +865,95 @@ def main():
         for day in days
     }
 
-    previous_state, previous_by_day, offset = (
-        read_state()
-    )
+    previous_state, previous_by_day, offset = read_state()
 
     keyboard_ready = (
         previous_state.get('keyboard_ready') is True
     )
+
+    recent = previous_state.get('recent_alerts', {})
+
+    if not isinstance(recent, dict):
+        recent = {}
 
     if previous_state.get('monitored_tug') != TUG_NAME:
         print(
             '서52 최초 적용: '
             '기준 데이터 새로 저장'
         )
+
         previous_by_day = {}
+        recent = {}
 
-    for day in days:
-        current = current_by_day[day]
-        old_rows = previous_by_day.get(day)
+    stamp = now.timestamp()
 
-        if old_rows is None:
+    # 최근 30분 동안의 발송 기록 유지
+    recent = {
+        key: value
+        for key, value in recent.items()
+        if isinstance(value, (int, float))
+        and 0 <= stamp - value < DEDUP_SECONDS
+    }
+
+    counts = {
+        '신규배정': 0,
+        '시간변경': 0,
+        '작업변경': 0,
+        '배정취소': 0,
+        '작업취소': 0,
+        '중복방지': 0
+    }
+
+    # 오늘과 내일의 배정표 통합 비교
+    for kind, old, new in events(
+        previous_by_day,
+        current_by_day,
+        now
+    ):
+        key = event_key(kind, old, new)
+
+        if key in recent:
+            counts['중복방지'] += 1
+
             print(
-                f'{day}: 기준 데이터 최초 저장 '
-                '(알림 없음)'
+                f'중복 알림 방지: {kind} {(new or old)["선박명"]}'
             )
+
             continue
 
-        counts = {
-            '신규배정': 0,
-            '작업변경': 0,
-            '배정취소': 0,
-            '작업취소': 0
-        }
-
-        for old, new in match_rows(
-            old_rows, current
-        ):
-            was = assigned(old)
-            is_now = assigned(new)
-            kind = None
-
-            if not was and is_now:
-                kind = '신규배정'
-
-            elif was and new is None:
-                kind = '작업취소'
-
-            elif was and not is_now:
-                kind = '배정취소'
-
-            elif was and is_now and (
-                any(
-                    old.get(k) != new.get(k)
-                    for k in CHANGE_FIELDS
-                )
-                or tug_changes(old, new)
-            ):
-                kind = '작업변경'
-
-            if kind and eligible(
-                new or old, now
-            ):
-                send(
-                    token,
-                    chat_id,
-                    kind,
-                    new or old,
-                    old,
-                    new
-                )
-
-                counts[kind] += 1
-
-        print(
-            f'{day}: 요청일시 기준 '
-            f'{len(current)}건 / 알림 {counts}'
+        send(
+            token,
+            chat_id,
+            kind,
+            new or old,
+            old,
+            new
         )
 
-    # 배정 상태를 먼저 저장
+        recent[key] = datetime.now(KST).timestamp()
+        counts[kind] += 1
+
+        # 후속 전송 실패에 대비해 발송 기록 우선 저장
+        save_state(
+            previous_by_day,
+            offset,
+            keyboard_ready,
+            recent
+        )
+
+    for day, rows in current_by_day.items():
+        print(
+            f'{day}: 요청일시 기준 {len(rows)}건'
+        )
+
+    print(f'오늘·내일 통합 비교 / 알림 {counts}')
+
+    # 최신 배정 상태 저장
     save_state(
         current_by_day,
         offset,
-        keyboard_ready
+        keyboard_ready,
+        recent
     )
 
     # 최초 실행 시 일반 키보드 전송
@@ -834,17 +969,16 @@ def main():
 
         keyboard_ready = True
 
-        print(
-            '일반 키보드 최초 전송 완료'
-        )
+        print('일반 키보드 최초 전송 완료')
 
         save_state(
             current_by_day,
             offset,
-            keyboard_ready
+            keyboard_ready,
+            recent
         )
 
-    # /시작 및 배정 조회 명령어 처리
+    # 기존 명령어 처리 방식 유지
     new_offset = process_commands(
         token,
         chat_id,
@@ -856,7 +990,8 @@ def main():
     save_state(
         current_by_day,
         new_offset,
-        keyboard_ready
+        keyboard_ready,
+        recent
     )
 
     print(
