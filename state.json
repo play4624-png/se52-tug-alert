@@ -650,7 +650,7 @@
         "Work": "DE",
         "B": "S",
         "B/T": "Y",
-        "배정예선": ""
+        "배정예선": "화50"
       },
       "TY HAPPY|2026/12/23 06:30|WAK-2|KYP-5|#1": {
         "선박명": "TY HAPPY",
@@ -1171,8 +1171,6 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {
-    "2e87f7612bafa91f5d6df8b0687760a78a2c74208b9b7b5ad7adbbf46738f2fc": 1797925539.325603
-  },
+  "recent_alerts": {},
   "telegram_offset": 693167296
 }
