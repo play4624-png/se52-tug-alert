@@ -830,7 +830,7 @@
         "Work": "DE",
         "B": "-",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "서43,구53"
       },
       "QIYUNHE|2026/12/25 11:00|CTN-10|PS-3|#1": {
         "선박명": "QIYUNHE",
@@ -854,7 +854,7 @@
         "Work": "DE",
         "B": "-",
         "B/T": "N",
-        "배정예선": "도77,서52,구53"
+        "배정예선": "도77,서52,호67"
       },
       "OCEAN HALO|2026/12/25 12:00|KYP-3|KYS|#1": {
         "선박명": "OCEAN HALO",
@@ -926,7 +926,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "광64,마60"
       },
       "LAEM CHABANG VOYAGER|2026/12/25 14:30|PS-3|CTN-15|#1": {
         "선박명": "LAEM CHABANG VOYAGER",
@@ -1112,7 +1112,8 @@
   },
   "keyboard_ready": true,
   "recent_alerts": {
-    "0c85f321c6a8096c5e4dcdcdd52a2638fbaece3deae9b3df4686ffd28359a8c8": 1798095934.122438
+    "0c85f321c6a8096c5e4dcdcdd52a2638fbaece3deae9b3df4686ffd28359a8c8": 1798095934.122438,
+    "c5a63823cda1a4e07d2706d06765b81d33db100452fe847fe3baad224217b918": 1798096241.922446
   },
   "telegram_offset": 693167296
 }
