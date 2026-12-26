@@ -252,7 +252,7 @@
         "Work": "DE",
         "B": "S",
         "B/T": "Y",
-        "배정예선": "마36"
+        "배정예선": "호37"
       },
       "ZENITH AURORA|2026/12/26 18:30|WAK-13|KJM-1|#1": {
         "선박명": "ZENITH AURORA",
@@ -1171,8 +1171,6 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {
-    "a7cbb1beac9385d7d20d1ad4a928813d4dcb5c7b823096a85ee62636194c5e49": 1798272639.654753
-  },
+  "recent_alerts": {},
   "telegram_offset": 693167296
 }
