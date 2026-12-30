@@ -926,7 +926,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "",
-        "배정예선": ""
+        "배정예선": "서41"
       },
       "GREEN ECLIPSE|2026/12/31 10:00|PS-3|LPG|#1": {
         "선박명": "GREEN ECLIPSE",
@@ -998,7 +998,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "서52,마36,호51"
       },
       "EASLINE KWANGYANG|2026/12/31 13:00|PS-3|CTN-12|#1": {
         "선박명": "EASLINE KWANGYANG",
@@ -1022,7 +1022,7 @@
         "Work": "BE",
         "B": "S",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "구18,강13"
       },
       "HONG YU|2026/12/31 13:00|PCH-2|PS-3|#1": {
         "선박명": "HONG YU",
@@ -1046,7 +1046,7 @@
         "Work": "BE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "도88,서41,남62,광60"
       },
       "SAWASDEE SUNRISE|2026/12/31 13:30|PS-3|CTN-16|#1": {
         "선박명": "SAWASDEE SUNRISE",
@@ -1070,7 +1070,7 @@
         "Work": "DE",
         "B": "P",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "화37"
       },
       "SKY VICTORIA|2026/12/31 14:00|CTN-10|PS-3|#1": {
         "선박명": "SKY VICTORIA",
@@ -1292,7 +1292,8 @@
   },
   "keyboard_ready": true,
   "recent_alerts": {
-    "be05c40f06f9f49f42d145ed28a44a07eea94da26c0879e0040d069f227cfeea": 1798616745.784654
+    "be05c40f06f9f49f42d145ed28a44a07eea94da26c0879e0040d069f227cfeea": 1798616745.784654,
+    "bf26e7ffb06d450addc9839bca839e3f22d9d3db7ad3ea7215f046a05523cb52": 1798617040.54063
   },
   "telegram_offset": 693167296
 }
