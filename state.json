@@ -60,7 +60,7 @@
         "Work": "DE",
         "B": "S",
         "B/T": "N",
-        "배정예선": "도77,서52"
+        "배정예선": "도77,구53"
       },
       "HEUNG A PIONEER|2027/01/01 01:00|PCH-1|PS-3|#1": {
         "선박명": "HEUNG A PIONEER",
@@ -1255,6 +1255,8 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {},
+  "recent_alerts": {
+    "d053190cd8cdf2c2eaaa05f656dddc7082d6c369aa8d13c7f4e7936be4d77a24": 1798731330.870634
+  },
   "telegram_offset": 693167296
 }
