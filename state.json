@@ -528,7 +528,7 @@
         "Work": "DE",
         "B": "S",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "도77,서52,오51,구53"
       },
       "SAKIZAYA MIRACLE|2026/12/31 19:00|PS-1|KYM-5|#1": {
         "선박명": "SAKIZAYA MIRACLE",
@@ -540,7 +540,7 @@
         "Work": "BE",
         "B": "S",
         "B/T": "N",
-        "배정예선": ""
+        "배정예선": "서52,오51,구53"
       },
       "GASCHEM CARIBIC|2026/12/31 19:30|PS-3|GSU-3|#1": {
         "선박명": "GASCHEM CARIBIC",
@@ -1255,6 +1255,9 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {},
+  "recent_alerts": {
+    "c12c5511e4143c6d1b1bd74bf5e89a6b26c9eab1257af1cf1e1552334d06bd2f": 1798695638.925894,
+    "982a117f8a6106c90c9dde52b970f3cfc87d1bdc4913bd94599b91154bfd8c5e": 1798695639.866886
+  },
   "telegram_offset": 693167296
 }
