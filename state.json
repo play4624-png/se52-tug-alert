@@ -326,7 +326,7 @@
         "Work": "DE",
         "B": "S",
         "B/T": "N",
-        "배정예선": "서52,남62,오51,구53"
+        "배정예선": ""
       },
       "SAKIZAYA MIRACLE|2027/01/01 02:00|PS-1|KYM-5|#1": {
         "선박명": "SAKIZAYA MIRACLE",
@@ -1039,6 +1039,8 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {},
+  "recent_alerts": {
+    "8fe891a63393ca0cef7d102e15f6e76267f30b235ea9c86ac409fa629373e40c": 1798727462.0962
+  },
   "telegram_offset": 693167296
 }
