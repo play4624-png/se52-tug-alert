@@ -300,7 +300,7 @@
         "Work": "DE",
         "B": "S",
         "B/T": "Y",
-        "배정예선": "도88,남62"
+        "배정예선": "도88,서52,남62"
       },
       "SPRING ALPHA|2026/12/31 15:30|LGV|WA-A|#1": {
         "선박명": "SPRING ALPHA",
@@ -1267,6 +1267,8 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {},
+  "recent_alerts": {
+    "cbf0fa7346b2142083350e1ca21613bcd7345034f410ea937365f1e526de063a": 1798698043.521597
+  },
   "telegram_offset": 693167296
 }
