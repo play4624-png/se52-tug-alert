@@ -396,7 +396,7 @@
         "Work": "BE",
         "B": "S",
         "B/T": "N",
-        "배정예선": "도77,서52,남50"
+        "배정예선": "도77,서52,호67"
       },
       "EVER CERTAIN|2027/01/02 11:00|PS-3|CTN-11|#1": {
         "선박명": "EVER CERTAIN",
@@ -1075,6 +1075,8 @@
     }
   },
   "keyboard_ready": true,
-  "recent_alerts": {},
+  "recent_alerts": {
+    "f9e2c9b6982e714e0edf0b179ed7abc785fbfff79d85ec5b188937ecc0fdc110": 1798844127.549113
+  },
   "telegram_offset": 693167296
 }
